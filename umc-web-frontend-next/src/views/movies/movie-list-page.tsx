@@ -24,7 +24,7 @@ export function MovieListPage() {
 
   return (
     <main className="flex w-full flex-1 flex-col gap-5 px-20 py-6" id="movies">
-      <h1 className="m-0 text-[38px] leading-[44px] font-bold tracking-[-1.71px]">영화 목록</h1>
+      <h1 className="m-0 text-[38px] leading-[44px] font-bold tracking-[-1.71px]">지금 인기 있는 영화</h1>
       {moviesQuery.isPending ? (
         <p>영화 목록을 불러오는 중이에요.</p>
       ) : moviesQuery.isError ? (

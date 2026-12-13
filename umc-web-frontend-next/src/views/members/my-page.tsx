@@ -3,11 +3,13 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
+import { favoriteQueryKeys } from "@/api/favorites/favorite-query-keys";
 import { getFavorites } from "@/api/favorites/get-favorites";
 import { getMe } from "@/api/members/me";
 import { getMovieDetail } from "@/api/movies/get-movie-detail";
 import Pagination from "@/components/movies/pagination";
 import { useAuthStore } from "@/stores/auth-store";
+import { getMemberIdFromAccessToken } from "@/utils/auth/get-member-id-from-access-token";
 import { getTmdbPosterUrl } from "@/utils/movies/tmdb-image";
 
 const FAVORITES_PER_PAGE = 5;
@@ -15,6 +17,7 @@ const FAVORITES_PER_PAGE = 5;
 export function MyPage() {
   const [page, setPage] = useState(1);
   const accessToken = useAuthStore((state) => state.accessToken);
+  const memberId = getMemberIdFromAccessToken(accessToken);
 
   const meQuery = useQuery({
     queryKey: ["members", "me"],
@@ -24,9 +27,9 @@ export function MyPage() {
     retry: false,
   });
   const favoritesQuery = useQuery({
-    queryKey: ["favorites"],
+    queryKey: favoriteQueryKeys.list(memberId ?? 0),
     queryFn: getFavorites,
-    enabled: Boolean(accessToken),
+    enabled: Boolean(accessToken && memberId !== null),
     retry: false,
   });
 

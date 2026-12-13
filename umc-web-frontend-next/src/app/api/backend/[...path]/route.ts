@@ -5,16 +5,34 @@ type RouteContext = {
 async function proxy(request: Request, { params }: RouteContext) {
   const { path } = await params;
   const endpoint = path.join("/");
+  const isResourceId = (resource: string) =>
+    path.length === 2 && path[0] === resource && /^\d+$/.test(path[1]);
+  const isMemberRatings =
+    path.length === 3 &&
+    path[0] === "members" &&
+    /^\d+$/.test(path[1]) &&
+    path[2] === "ratings";
+  const isMemberLookup =
+    path.length === 3 &&
+    path[0] === "members" &&
+    (path[1] === "email" || path[1] === "nickname");
 
   const allowed =
     (request.method === "POST" &&
-      (endpoint === "members" || endpoint === "auth/login")) ||
+      (endpoint === "members" ||
+        endpoint === "auth/login" ||
+        endpoint === "favorites" ||
+        endpoint === "ratings")) ||
     (request.method === "GET" &&
-      ((endpoint === "members/me" || endpoint === "favorites") ||
-        (path.length === 3 &&
-          path[0] === "members" &&
-          (path[1] === "email" || path[1] === "nickname")))) ||
-    (request.method === "PATCH" && endpoint === "members/me");
+      (endpoint === "members/me" ||
+        endpoint === "favorites" ||
+        isResourceId("favorites") ||
+        isMemberRatings ||
+        isMemberLookup)) ||
+    (request.method === "PATCH" &&
+      (endpoint === "members/me" || isResourceId("ratings"))) ||
+    (request.method === "DELETE" &&
+      (isResourceId("favorites") || isResourceId("ratings")));
 
   if (!allowed) {
     return Response.json({ message: "지원하지 않는 요청입니다." }, { status: 404 });
@@ -40,7 +58,10 @@ async function proxy(request: Request, { params }: RouteContext) {
   const response = await fetch(target, {
     method: request.method,
     headers,
-    body: request.method === "POST" ? await request.text() : undefined,
+    body:
+      request.method === "POST" || request.method === "PATCH"
+        ? await request.text()
+        : undefined,
     cache: "no-store",
     redirect: "manual",
   });
@@ -54,4 +75,9 @@ async function proxy(request: Request, { params }: RouteContext) {
   });
 }
 
-export { proxy as GET, proxy as PATCH, proxy as POST };
+export {
+  proxy as DELETE,
+  proxy as GET,
+  proxy as PATCH,
+  proxy as POST,
+};
